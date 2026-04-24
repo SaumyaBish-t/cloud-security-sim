@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cloud Security Simulation Runner</title>
+    <style>
+      html, body, #root {
+        margin: 0;
+        min-height: 100%;
+        background: #0a0e1a;
+      }
+      body {
+        font-family: "Courier New", monospace;
+        color: #c9d6e3;
+      }
+      .loading {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        color: #5a7a99;
+        letter-spacing: 0.08em;
+      }
+    </style>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body>
+    <div id="root"><div class="loading">Loading simulation...</div></div>
+    <script>
+      (async () => {
+        const response = await fetch('./cloud-security-sim.jsx');
+        const source = await response.text();
+        const normalized = source
+          .replace(/^import\s+\{\s*useState,\s*useEffect,\s*useRef\s*\}\s+from\s+"react";\s*/m, 'const { useState, useEffect, useRef } = React;\n')
+          .replace(/^export default function App\s*\(/m, 'function App(');
+
+        const transformed = Babel.transform(normalized, {
+          presets: [['react', { runtime: 'classic' }]],
+        }).code;
+
+        new Function(transformed + '\nwindow.App = App;')();
+
+        ReactDOM.createRoot(document.getElementById('root')).render(
+          React.createElement(App)
+        );
+      })().catch((error) => {
+        document.getElementById('root').innerHTML =
+          '<pre style="white-space:pre-wrap;padding:16px;color:#ff6b6b">Failed to load simulation:\n' +
+          String(error && error.stack ? error.stack : error) +
+          '</pre>';
+      });
+    </script>
+  </body>
+</html>
